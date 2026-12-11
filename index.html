@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Slope — A Tribute to Warren E. Buffett (1930–2026)</title>
+<meta name="description" content="The Long Slope — A Tribute to Warren E. Buffett (1930–2026)">
+<meta property="og:title" content="The Long Slope — A Tribute to Warren E. Buffett (1930–2026)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,400&family=Playfair+Display:wght@700&display=swap">
+<style>
+/* VOICE   quiet and unhurried, as for a memorial screening
+   IDEA    a small screening room: the film is the only light in the room
+   PICTURE the player itself, wide, on a darkened ground, its poster the film's own title card
+   COLOUR  darkroom ground, paper-white type, one faint paper rule around the screen
+   TYPE    Playfair Display for the title, Newsreader italic for the dates line; LAYOUT title over the player, nothing else */
+:root{color-scheme:dark;--bg:#11161B;--ink:#F3EDE2;--soft:rgba(243,237,226,.62);--rule:rgba(243,237,226,.14)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 "Newsreader",Georgia,"Times New Roman",serif;overflow-x:clip;display:flex}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+header{margin:0 0 clamp(16px,2.4vw,28px)}
+h1{margin:0;font:700 clamp(32px,4.6vw,52px)/1.05 "Playfair Display",Georgia,serif;text-wrap:balance}
+.sub{margin:.5em 0 0;font-style:italic;font-size:17px;color:var(--soft)}
+.screen{position:relative;aspect-ratio:16/9;background:#000;box-shadow:0 0 0 1px var(--rule),0 30px 80px rgba(0,0,0,.55)}
+video{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
+.status{margin:12px 0 0;font-size:14px;color:var(--soft);min-height:1.5em}
+@media(max-width:600px){main{justify-content:flex-start;padding:24px 0 32px}header,.status{padding:0 16px}.screen{box-shadow:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>The Long Slope</h1>
+    <p class="sub">A Tribute to Warren E. Buffett (1930–2026)</p>
+  </header>
+  <div class="screen">
+    <video id="film" controls playsinline preload="metadata" poster="poster.jpg" aria-label="The Long Slope — A Tribute to Warren E. Buffett (1930–2026)">
+      <source src="the-long-slope.mp4" type="video/mp4">
+    </video>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+</main>
+<script>
+{
+  const film = document.getElementById('film');
+  const status = document.getElementById('status');
+  let triedWhole = false;
+  // Some browsers stream a video only from hosts that answer byte-range requests. If direct playback fails,
+  // load the whole file once, showing real progress, and play it from memory.
+  const loadWhole = async () => {
+    if (triedWhole) return;
+    triedWhole = true;
+    try {
+      const res = await fetch('the-long-slope.mp4');
+      if (!res.ok || !res.body) throw new Error('fetch failed');
+      const total = Number(res.headers.get('Content-Length')) || 0;
+      const reader = res.body.getReader();
+      const parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        got += value.length;
+        status.textContent = 'Loading the film… ' + (got / 1048576).toFixed(1) + (total ? ' / ' + (total / 1048576).toFixed(1) : '') + ' MB';
+      }
+      film.src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+      film.load();
+      status.textContent = '';
+    } catch (e) {
+      status.textContent = 'The film could not be loaded here. Please reload the page.';
+    }
+  };
+  film.addEventListener('error', loadWhole, true);
+  film.querySelector('source').addEventListener('error', loadWhole);
+}
+</script>
+</body>
+</html>
